@@ -994,7 +994,7 @@ function expJSON(){const ed={};for(const k in (S.ed||{})){const e=S.ed[k];ed[k]=
 function showSet(msg){setMode("set");app.innerHTML=`<button class="btn backb" onclick="S.nav='stu';save();home()">‹ Study</button>
 <h4 class="sh">Goals</h4><div class="srow2"><label>Daily goal (questions)<input id="sg" type="number" min="1" max="500" value="${S.goal}"></label><label>Exam date<input id="se" type="date" value="${S.exam||""}"></label><button class="btn" onclick="S.goal=Math.max(1,+$('#sg').value||20);S.exam=$('#se').value;save();showSet('Saved')">Save</button></div>
 <h4 class="sh">Backup</h4><div class="note">One file with your progress, notes, drawings and voice recordings. Keep it in your email or Drive.</div><div class="row nav3"><button class="btn" id="bkdl" onclick="BK2.dl()">⬇ Download backup</button><span></span><span></span></div>
-<h4 class="sh">Sync between phones</h4><div class="note">Phone A: Copy. Phone B: paste in the box, then Merge. Nothing is lost; answers from both phones are kept.</div><div class="row nav3"><button class="btn" onclick="PSYNC.copy()">Copy progress</button><span></span><span></span></div><textarea id="psb" rows="3" placeholder="Paste progress here" style="width:100%;margin-top:8px"></textarea><div class="row nav3"><button class="btn" onclick="PSYNC.merge()">Merge</button><span></span><span></span></div>
+${window.PSYNC?PSYNC.html():""}<h4 class="sh">Sync without internet</h4><div class="note">Copy, send on WhatsApp, paste on the other phone, then Merge. Nothing is lost.</div><div class="row nav3"><button class="btn" onclick="PSYNC.copy()">Copy progress</button><span></span><span></span></div><textarea id="psb" rows="3" placeholder="Paste progress here" style="width:100%;margin-top:8px"></textarea><div class="row nav3"><button class="btn" onclick="PSYNC.merge()">Merge</button><span></span><span></span></div>
 <h4 class="sh">Automatic daily copies</h4><div class="row" style="flex-wrap:wrap;gap:6px">${snapList().map(d=>`<button class="btn" onclick="snapRestore('${d}')">${d}</button>`).join("")||"<span class=\"note\">None yet. Saved once a day on this device.</span>"}</div>
 <h4 class="sh">Restore</h4><div class="note">Choose a backup file. Everything in it is added to this device.</div><div class="row nav3"><label class="btn" style="text-align:center;cursor:pointer">⬆ Choose backup file<input type="file" accept=".json,application/json,text/plain" hidden onchange="BK2.restore(this.files[0]);this.value=''"></label><span></span><span></span></div>
 <h4 class="sh">Reset a subject</h4><div class="srow2"><select id="rs">${SUBJ.map(v=>`<option>${v}</option>`).join("")}</select><button class="btn" id="rsb" onclick="bkReset()">Reset progress</button></div><div class="note" id="smsg">${msg||""}</div>`}
@@ -1457,7 +1457,9 @@ function go(sub,k){const r=stat(sub,k);practice(T[sub].n[k-1],r.ix)}
 const os=window.showStats;window.showStats=function(){const r=os.apply(this,arguments);try{const g=app.querySelector(".stg");if(g)g.insertAdjacentHTML("afterend",plan());app.insertAdjacentHTML("beforeend",topics())}catch(e){console.error(e)}return r};
 return{go}})();
 </script>
-<style id="cards">@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]) body .qhead>b,html:root:not([data-theme="light"]) body .qhead .qn,html:root:not([data-theme="light"]) body .qhead .freq,html:root:not([data-theme="light"]) body .qhead .freq .fysel,html:root:not([data-theme="light"]) body .qhead .pmc,html:root:not([data-theme="light"]) body .qchips .chip.ic,html:root:not([data-theme="light"]) body .qrow .chip:not(.on){background:#22161a!important;color:#f5e9ed!important;border-color:#5a3542!important}}html:root[data-theme="dark"] body .qhead>b,html:root[data-theme="dark"] body .qhead .qn,html:root[data-theme="dark"] body .qhead .freq,html:root[data-theme="dark"] body .qhead .freq .fysel,html:root[data-theme="dark"] body .qhead .pmc,html:root[data-theme="dark"] body .qchips .chip.ic,html:root[data-theme="dark"] body .qrow .chip:not(.on){background:#22161a!important;color:#f5e9ed!important;border-color:#5a3542!important}
+<style id="cards">
+#bkdl{grid-column:span 2;white-space:nowrap}
+@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]) body .qhead>b,html:root:not([data-theme="light"]) body .qhead .qn,html:root:not([data-theme="light"]) body .qhead .freq,html:root:not([data-theme="light"]) body .qhead .freq .fysel,html:root:not([data-theme="light"]) body .qhead .pmc,html:root:not([data-theme="light"]) body .qchips .chip.ic,html:root:not([data-theme="light"]) body .qrow .chip:not(.on){background:#22161a!important;color:#f5e9ed!important;border-color:#5a3542!important}}html:root[data-theme="dark"] body .qhead>b,html:root[data-theme="dark"] body .qhead .qn,html:root[data-theme="dark"] body .qhead .freq,html:root[data-theme="dark"] body .qhead .freq .fysel,html:root[data-theme="dark"] body .qhead .pmc,html:root[data-theme="dark"] body .qchips .chip.ic,html:root[data-theme="dark"] body .qrow .chip:not(.on){background:#22161a!important;color:#f5e9ed!important;border-color:#5a3542!important}
 html:root body .qhead .freq .fysel{background:transparent!important}
 html:root body .expl{background:#eaf1f8!important;border:1px solid #c6d6e8!important;color:#1f2937!important}
 html:root body .expl::before{background:#c6d6e8!important}
@@ -1521,29 +1523,67 @@ html:root.cX[data-theme="dark"] body .qhead,html:root.cX[data-theme="dark"] body
 </style><script>document.documentElement.classList.add("cA","cX")</script>
 <script id="psync">
 window.PSYNC=(()=>{
-const BK="abosalih-batch",msg=t=>{const e=document.getElementById("smsg");if(e)e.textContent=t;else toast2(t)};
+const BK="abosalih-batch",U0="https://losjdsnuqstoavxsjnep.supabase.co",KEY="sb_publishable_Tn9Ex3xE95BqphwQsUlZIA_gwDKQyXL",DOM="@users.abosalih.app",LK="abosalih-psync";
+const msg=t=>{const e=document.getElementById("smsg");if(e)e.textContent=t;else toast2(t)};
 const getB=()=>{try{return JSON.parse(localStorage.getItem(BK)||"null")}catch(e){return null}};
+const meta=()=>{try{return JSON.parse(localStorage.getItem(LK)||"{}")}catch(e){return{}}},setM=o=>{try{localStorage.setItem(LK,JSON.stringify(Object.assign(meta(),o)))}catch(e){}};
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function gz(str,mode){const cs=new (mode==="c"?CompressionStream:DecompressionStream)("gzip");const w=cs.writable.getWriter();w.write(typeof str==="string"?new TextEncoder().encode(str):str);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
 async function pack(){const d=JSON.parse(expJSON());d.bat=getB();d.t=Date.now();const j=JSON.stringify(d);
  try{if(window.CompressionStream)return "HQ2:"+b64(await gz(j,"c"))}catch(e){}
  return "HQ1:"+btoa(unescape(encodeURIComponent(j)))}
-async function unpack(t){if(t.startsWith("HQ2:"))return JSON.parse(new TextDecoder().decode(await gz(unb64(t.slice(4)),"d")));if(t.startsWith("HQ1:"))return JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));throw 0}
+async function unpack(t){t=String(t||"").replace(/\s+/g,"");if(t.startsWith("HQ2:"))return JSON.parse(new TextDecoder().decode(await gz(unb64(t.slice(4)),"d")));if(t.startsWith("HQ1:"))return JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));throw 0}
+function mergeData(d){let n=0;
+ for(const k in d.P||{})if(!S.P[k]){S.P[k]=d.P[k];n++}
+ for(const k of["pos","rv","fl","nt","dr"]){S[k]=S[k]||{};for(const x in d[k]||{})if(S[k][x]==null)S[k][x]=d[k][x]}
+ S.bm=[...new Set([...(S.bm||[]),...(d.bm||[])])];S.act=S.act||{};for(const k in d.act||{})S.act[k]=Math.max(S.act[k]||0,d.act[k]);
+ if(d.goal&&!S.goal)S.goal=d.goal;if(d.exam&&!S.exam)S.exam=d.exam;
+ if(d.bat){const l=getB()||{hist:[],sums:[],cur:0,b:null},r=d.bat,key=x=>JSON.stringify(x);
+  const u=(A,B)=>{const m=new Map();[...(A||[]),...(B||[])].forEach(x=>m.set(key(x),x));return[...m.values()]};
+  l.hist=u(l.hist,r.hist);l.sums=u(l.sums,r.sums);l.cur=Math.max(l.cur||0,r.cur||0);if(!l.b)l.b=r.b||null;
+  try{localStorage.setItem(BK,JSON.stringify(l))}catch(e){}}
+ save();return n}
+/* ---- manual: copy / paste (WhatsApp) ---- */
 async function copy(){save();const t=await pack();const ok=()=>msg("Copied ("+Math.round(t.length/1000)+"k characters). Send it on WhatsApp.");
- try{navigator.clipboard.writeText(t).then(ok,()=>{const a=document.getElementById("psb");a.value=t;a.select();document.execCommand("copy");ok()})}catch(e){const a=document.getElementById("psb");a.value=t;a.select();document.execCommand("copy");ok()}}
-async function merge(){const a=document.getElementById("psb");let t=(a&&a.value||"").replace(/\s+/g,"");if(!/^HQ[12]:/.test(t)){msg("Not valid. Copy again from the other phone.");return}
- try{const d=await unpack(t);let n=0;
-  for(const k in d.P||{})if(!S.P[k]){S.P[k]=d.P[k];n++}
-  for(const k of["pos","rv","fl","nt","dr"]){S[k]=S[k]||{};for(const x in d[k]||{})if(S[k][x]==null)S[k][x]=d[k][x]}
-  S.bm=[...new Set([...(S.bm||[]),...(d.bm||[])])];S.act=S.act||{};for(const k in d.act||{})S.act[k]=Math.max(S.act[k]||0,d.act[k]);
-  if(d.goal&&!S.goal)S.goal=d.goal;if(d.exam&&!S.exam)S.exam=d.exam;
-  if(d.bat){const l=getB()||{hist:[],sums:[],cur:0,b:null},r=d.bat,key=x=>JSON.stringify(x);
-   const u=(A,B)=>{const m=new Map();[...(A||[]),...(B||[])].forEach(x=>m.set(key(x),x));return[...m.values()]};
-   l.hist=u(l.hist,r.hist);l.sums=u(l.sums,r.sums);l.cur=Math.max(l.cur||0,r.cur||0);if(!l.b)l.b=r.b||null;
-   localStorage.setItem(BK,JSON.stringify(l))}
-  save();msg("Merged. "+n+" new answers added.");setTimeout(()=>location.reload(),1200)
- }catch(e){msg("Not valid. Copy again from the other phone.")}}
-return{copy,merge}})();
+ const fb=()=>{const a=document.getElementById("psb");a.value=t;a.select();document.execCommand("copy");ok()};
+ try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
+async function merge(){const a=document.getElementById("psb");const t=(a&&a.value||"").replace(/\s+/g,"");if(!/^HQ[12]:/.test(t)){msg("Not valid. Copy again from the other phone.");return}
+ try{const n=mergeData(await unpack(t));msg("Merged. "+n+" new answers added.");setTimeout(()=>location.reload(),1200)}catch(e){msg("Not valid. Copy again from the other phone.")}}
+/* ---- automatic: Supabase ---- */
+const sess=()=>{try{return JSON.parse(localStorage.getItem("abosalih-sess")||"null")}catch(e){return null}};
+const uid=s=>{try{return JSON.parse(atob(s.at.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub}catch(e){return null}};
+async function api(path,opt={}){const s=await SB.fresh();if(!s)throw new Error("login");
+ const r=await fetch(U0+path,Object.assign({},opt,{headers:Object.assign({apikey:KEY,Authorization:"Bearer "+s.at,"Content-Type":"application/json"},opt.headers||{})}));
+ if(r.status===401)throw new Error("login");if(!r.ok)throw new Error("Error "+r.status);const t=await r.text();return t?JSON.parse(t):null}
+async function login(){const u=(document.getElementById("syU").value||"").trim().toLowerCase(),p=document.getElementById("syP").value||"";if(!u||!p){msg("Enter username and password.");return}
+ msg("Logging in…");
+ try{const r=await fetch(U0+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email:u+DOM,password:p})});const j=await r.json();
+  if(!r.ok||!j.access_token){msg(/Invalid/i.test(j.msg||j.error_description||"")?"Wrong username or password.":"Could not log in. Check the internet.");return}
+  localStorage.setItem("abosalih-sess",JSON.stringify({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,u}));
+  setM({on:1});await run(true);showSet("Sync is on")}catch(e){msg("Could not log in. Check the internet.")}}
+function logout(){try{localStorage.removeItem("abosalih-sess")}catch(e){}setM({on:0});showSet("Sync is off on this phone")}
+let busy=false;
+async function run(loud){const s=sess();if(!s||!meta().on||busy||!navigator.onLine)return;busy=true;
+ try{const id=uid(s);const rows=await api("/rest/v1/user_sync?select=data&uid=eq."+id);let n=0;
+  if(rows&&rows[0]&&rows[0].data&&rows[0].data.c)n=mergeData(await unpack(rows[0].data.c));
+  const c=await pack();
+  await api("/rest/v1/user_sync?on_conflict=uid",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({uid:id,data:{c},updated_at:new Date().toISOString()})});
+  setM({last:Date.now(),err:""});
+  if(n&&S.mode==="home")home();
+  if(loud)msg(n?"Synced. "+n+" new answers from your other phones.":"Synced.");
+ }catch(e){setM({err:e.message==="login"?"Log in again":"Will retry"});if(e.message==="login")try{localStorage.removeItem("abosalih-sess")}catch(x){}if(loud)msg(e.message==="login"?"Please log in again.":"No connection. It will sync later.")}
+ busy=false}
+function info(){const m=meta(),s=sess();if(!s||!m.on)return "";
+ return "Sync is on ("+(s.u||"")+"). Last: "+(m.last?new Date(m.last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"not yet")+(m.err?" · "+m.err:"")}
+function html(){const s=sess(),on=s&&meta().on;
+ return on?`<h4 class="sh">Sync</h4><div class="note">${info()}</div><div class="row nav3"><button class="btn" onclick="PSYNC.run(true)">Sync now</button><button class="btn" onclick="PSYNC.logout()">Log out</button><span></span></div>`
+ :`<h4 class="sh">Sync</h4><div class="note">Log in once on each phone. After that it syncs by itself whenever there is internet.</div><div class="srow2"><label>Username<input id="syU" autocapitalize="none" autocomplete="username" value="abosalih"></label><label>Password<input id="syP" type="password" autocomplete="current-password"></label><button class="btn" onclick="PSYNC.login()">Log in</button></div>`}
+/* triggers */
+setTimeout(()=>run(false),3000);
+setInterval(()=>{if(document.visibilityState==="visible")run(false)},180000);
+document.addEventListener("visibilitychange",()=>run(false));
+addEventListener("online",()=>run(false));
+return{copy,merge,login,logout,run,html,info}})();
 </script>
 </body></html>
