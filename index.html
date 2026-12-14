@@ -1365,7 +1365,9 @@ const css=document.createElement("style");css.textContent=`
 .bback{margin:4px 0 8px}`;document.head.appendChild(css);
 
 /* questions of a subject, not yet answered, keyed first, most repeated first */
-function pool(sub){const seen=new Set();return EN("sub",sub).map(e=>e[0]).filter(g=>{const id=Q[g][9];if(seen.has(id)||S.P[id])return false;seen.add(id);return true}).map((g,k)=>[g,k]).sort((a,b)=>(Q[a[0]][5]==null)-(Q[b[0]][5]==null)||frq(b[0])-frq(a[0])||a[1]-b[1]).map(x=>x[0])}
+const MO="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),rd=r=>{const x=String(r).split(" ");return(+x[1]||0)*12+MO.indexOf(x[0])},last=g=>{const q=Q[g];return q[0]==="Recall"?0:Math.max(-1,...q[1].map(rd))};
+/* most repeated first; same count: most recent sitting first; never-in-a-recall last */
+function pool(sub){const seen=new Set();return EN("sub",sub).map(e=>e[0]).filter(g=>{const id=Q[g][9];if(seen.has(id)||S.P[id])return false;seen.add(id);return true}).map((g,k)=>[g,k,frq(g),last(g)]).sort((a,b)=>b[2]-a[2]||b[3]-a[3]||a[1]-b[1]).map(x=>x[0])}
 const nToday=()=>B.hist.filter(h=>h.day===today()).length;
 function ixOf(b){const m=gix();return b.ids.map(id=>m.get(id)).filter(g=>g!=null)}
 function answered(b){return b.ids.filter(id=>S.P[id]).length}
