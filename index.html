@@ -1692,7 +1692,7 @@ function bkHTML(){return `<div class="sp-3">
  <button class="sp-tile" onclick="PSYNC.saveCopy()"><i>⧉</i>حفظ نسخة</button>
  <button class="sp-tile" onclick="PSYNC.restore()"><i>⤓</i>استرجاع نسخة</button>
  <button class="sp-tile" onclick="PSYNC.daily()"><i>🗓</i>النسخ اليومية</button></div>`}
-function advHTML(){return `<details class="sp-adv"><summary>خيارات متقدمة</summary><div class="srow2"><select id="rs">${SUBJ.map(v=>`<option>${v}</option>`).join("")}</select><button class="btn" id="rsb" onclick="bkReset()">Reset progress</button></div></details>`}
+function advHTML(){return `<div class="sp-adv"><div class="srow2"><select id="rs">${SUBJ.map(v=>`<option>${v}</option>`).join("")}</select><button class="btn" id="rsb" onclick="bkReset()">Reset progress</button></div></div>`}
 function show(msg){setMode("set");app.innerHTML=`<button class="btn backb" onclick="S.nav='stu';save();home()">‹ Study</button>
  <div class="sp" dir="rtl"><div id="spSync">${syncHTML()}</div>${planHTML()}${bkHTML()}${advHTML()}<div class="note" id="smsg">${msg||""}</div></div>`;scrollTo(0,0)}
 function step(d){S.goal=Math.min(300,Math.max(10,(S.goal||60)+d));save();show()}
