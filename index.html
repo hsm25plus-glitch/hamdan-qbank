@@ -994,7 +994,7 @@ function expJSON(){const ed={};for(const k in (S.ed||{})){const e=S.ed[k];ed[k]=
 function showSet(msg){setMode("set");app.innerHTML=`<button class="btn backb" onclick="S.nav='stu';save();home()">‹ Study</button>
 <h4 class="sh">Goals</h4><div class="srow2"><label>Daily goal (questions)<input id="sg" type="number" min="1" max="500" value="${S.goal}"></label><label>Exam date<input id="se" type="date" value="${S.exam||""}"></label><button class="btn" onclick="S.goal=Math.max(1,+$('#sg').value||20);S.exam=$('#se').value;save();showSet('Saved')">Save</button></div>
 <h4 class="sh">Backup</h4><div class="note">One file with your progress, notes, drawings and voice recordings. Keep it in your email or Drive.</div><div class="row nav3"><button class="btn" id="bkdl" onclick="BK2.dl()">⬇ Download backup</button><span></span><span></span></div>
-<h4 class="sh">Sync</h4><div class="note">${window.SYNC?SYNC.info():""}</div><div class="row nav3"><button class="btn" onclick="SYNC.push();showSet('Sync requested')">Sync now</button><span></span><span></span></div>
+<h4 class="sh">Sync between phones</h4><div class="note">Phone A: Copy. Phone B: paste in the box, then Merge. Nothing is lost; answers from both phones are kept.</div><div class="row nav3"><button class="btn" onclick="PSYNC.copy()">Copy progress</button><span></span><span></span></div><textarea id="psb" rows="3" placeholder="Paste progress here" style="width:100%;margin-top:8px"></textarea><div class="row nav3"><button class="btn" onclick="PSYNC.merge()">Merge</button><span></span><span></span></div>
 <h4 class="sh">Automatic daily copies</h4><div class="row" style="flex-wrap:wrap;gap:6px">${snapList().map(d=>`<button class="btn" onclick="snapRestore('${d}')">${d}</button>`).join("")||"<span class=\"note\">None yet. Saved once a day on this device.</span>"}</div>
 <h4 class="sh">Restore</h4><div class="note">Choose a backup file. Everything in it is added to this device.</div><div class="row nav3"><label class="btn" style="text-align:center;cursor:pointer">⬆ Choose backup file<input type="file" accept=".json,application/json,text/plain" hidden onchange="BK2.restore(this.files[0]);this.value=''"></label><span></span><span></span></div>
 <h4 class="sh">Reset a subject</h4><div class="srow2"><select id="rs">${SUBJ.map(v=>`<option>${v}</option>`).join("")}</select><button class="btn" id="rsb" onclick="bkReset()">Reset progress</button></div><div class="note" id="smsg">${msg||""}</div>`}
@@ -1519,4 +1519,31 @@ html:root.cA body #app .grid.subg{display:grid!important;grid-template-columns:r
 @media (prefers-color-scheme:dark){html:root.cX:not([data-theme="light"]) body .qhead,html:root.cX:not([data-theme="light"]) body .qtools,html:root.cX:not([data-theme="light"]) body #app .tabs{background:#120a0d!important}}
 html:root.cX[data-theme="dark"] body .qhead,html:root.cX[data-theme="dark"] body .qtools,html:root.cX[data-theme="dark"] body #app .tabs{background:#120a0d!important}
 </style><script>document.documentElement.classList.add("cA","cX")</script>
+<script id="psync">
+window.PSYNC=(()=>{
+const BK="abosalih-batch",msg=t=>{const e=document.getElementById("smsg");if(e)e.textContent=t;else toast2(t)};
+const getB=()=>{try{return JSON.parse(localStorage.getItem(BK)||"null")}catch(e){return null}};
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function gz(str,mode){const cs=new (mode==="c"?CompressionStream:DecompressionStream)("gzip");const w=cs.writable.getWriter();w.write(typeof str==="string"?new TextEncoder().encode(str):str);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
+async function pack(){const d=JSON.parse(expJSON());d.bat=getB();d.t=Date.now();const j=JSON.stringify(d);
+ try{if(window.CompressionStream)return "HQ2:"+b64(await gz(j,"c"))}catch(e){}
+ return "HQ1:"+btoa(unescape(encodeURIComponent(j)))}
+async function unpack(t){if(t.startsWith("HQ2:"))return JSON.parse(new TextDecoder().decode(await gz(unb64(t.slice(4)),"d")));if(t.startsWith("HQ1:"))return JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));throw 0}
+async function copy(){save();const t=await pack();const ok=()=>msg("Copied ("+Math.round(t.length/1000)+"k characters). Send it on WhatsApp.");
+ try{navigator.clipboard.writeText(t).then(ok,()=>{const a=document.getElementById("psb");a.value=t;a.select();document.execCommand("copy");ok()})}catch(e){const a=document.getElementById("psb");a.value=t;a.select();document.execCommand("copy");ok()}}
+async function merge(){const a=document.getElementById("psb");let t=(a&&a.value||"").replace(/\s+/g,"");if(!/^HQ[12]:/.test(t)){msg("Not valid. Copy again from the other phone.");return}
+ try{const d=await unpack(t);let n=0;
+  for(const k in d.P||{})if(!S.P[k]){S.P[k]=d.P[k];n++}
+  for(const k of["pos","rv","fl","nt","dr"]){S[k]=S[k]||{};for(const x in d[k]||{})if(S[k][x]==null)S[k][x]=d[k][x]}
+  S.bm=[...new Set([...(S.bm||[]),...(d.bm||[])])];S.act=S.act||{};for(const k in d.act||{})S.act[k]=Math.max(S.act[k]||0,d.act[k]);
+  if(d.goal&&!S.goal)S.goal=d.goal;if(d.exam&&!S.exam)S.exam=d.exam;
+  if(d.bat){const l=getB()||{hist:[],sums:[],cur:0,b:null},r=d.bat,key=x=>JSON.stringify(x);
+   const u=(A,B)=>{const m=new Map();[...(A||[]),...(B||[])].forEach(x=>m.set(key(x),x));return[...m.values()]};
+   l.hist=u(l.hist,r.hist);l.sums=u(l.sums,r.sums);l.cur=Math.max(l.cur||0,r.cur||0);if(!l.b)l.b=r.b||null;
+   localStorage.setItem(BK,JSON.stringify(l))}
+  save();msg("Merged. "+n+" new answers added.");setTimeout(()=>location.reload(),1200)
+ }catch(e){msg("Not valid. Copy again from the other phone.")}}
+return{copy,merge}})();
+</script>
 </body></html>
