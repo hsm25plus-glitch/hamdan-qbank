@@ -992,7 +992,7 @@ app.innerHTML=`
 /* backup & settings */
 function expJSON(){const ed={};for(const k in (S.ed||{})){const e=S.ed[k];ed[k]={q:e.q,o:e.o,a:e.a,e:e.e}}return JSON.stringify({v:1,P:S.P,pos:S.pos,bm:S.bm,act:S.act,rv:S.rv,fl:S.fl,nt:S.nt,dr:S.dr,goal:S.goal,exam:S.exam,ed})}
 function showSet(msg){setMode("set");app.innerHTML=`<button class="btn backb" onclick="S.nav='stu';save();home()">‹ Study</button>
-<h4 class="sh">Goals</h4><div class="srow2"><label>Daily goal (questions)<input id="sg" type="number" min="1" max="500" value="${S.goal}"></label><label>Exam date<input id="se" type="date" value="${S.exam||""}"></label><button class="btn" onclick="S.goal=Math.max(1,+$('#sg').value||20);S.exam=$('#se').value;save();showSet('Saved')">Save</button></div>
+<h4 class="sh">Goals</h4><div class="srow2 sgoal"><label>Daily goal<input id="sg" type="number" inputmode="numeric" min="1" max="500" value="${S.goal}" onchange="S.goal=Math.max(1,+this.value||20);save();toast2('Saved ✓')"></label><label>Exam date<input id="se" type="date" value="${S.exam||""}" onchange="S.exam=this.value;save();toast2('Saved ✓')"></label></div>
 ${window.PSYNC?PSYNC.html():""}
 <h4 class="sh">Reset a subject</h4><div class="srow2"><select id="rs">${SUBJ.map(v=>`<option>${v}</option>`).join("")}</select><button class="btn" id="rsb" onclick="bkReset()">Reset progress</button></div><div class="note" id="smsg">${msg||""}</div>`}
 function bkCopy(){S.bkd=Date.now();save();const t=$("#bj");t.select();try{navigator.clipboard.writeText(t.value).then(()=>$("#smsg").textContent="Copied",()=>{document.execCommand("copy");$("#smsg").textContent="Copied"})}catch(e){document.execCommand("copy");$("#smsg").textContent="Copied"}}
@@ -1589,7 +1589,7 @@ function note(){const st=cloud.st;if(!st||applying)return;const recs=toRecs(),no
 function flush(){const st=cloud.st,be=cloud.be;if(!st||!be||Date.now()-cloud.flushAt<15000)return;
  const list=Object.entries(st.pending).map(([k,p])=>({k,v:p.v,t:p.t}));if(!list.length){cloud.state="ok";paint();return}
  cloud.flushAt=Date.now();
- be.push(list).then(()=>{cloud.flushAt=0;if(cloud.st!==st)return;for(const x of list)if(st.pending[x.k]&&st.pending[x.k].t===x.t)delete st.pending[x.k];cWrite();cloud.state="ok";paint();if(pendN())flush()})
+ be.push(list).then(()=>{cloud.flushAt=0;if(cloud.st!==st)return;for(const x of list)if(st.pending[x.k]&&st.pending[x.k].t===x.t)delete st.pending[x.k];cWrite();cloud.state="ok";cloud.last=Date.now();try{localStorage.setItem(CK+"-last",cloud.last)}catch(e){}paint();if(pendN())flush()})
  .catch(e=>{cloud.flushAt=0;console.warn("cloud push",e);cloud.state=/permission/i.test(e&&e.code||"")?"denied":"offline";paint()})}
 function remote(docs){const st=cloud.st;if(!st)return;const ch=[];
  for(const x of docs){if(!x||typeof x.k!=="string"||!(x.t>0))continue;if(x.t<=(st.stamps[x.k]||0))continue;const p=st.pending[x.k];if(p&&p.t>=x.t)continue;if(p)delete st.pending[x.k];
@@ -1608,7 +1608,7 @@ function backend(fs,uid){const col=fs.collection("users").doc(uid).collection("q
   async all(){const s=await col.get();return s.docs.map(x=>x.data())},
   listen(cb,er){return col.onSnapshot(s=>cb(s.docChanges().filter(c=>c.type!=="removed").map(c=>c.doc.data())),er)}}}
 function run(be){cloud.be=be;if(cloud.unsub)try{cloud.unsub()}catch(e){}
- cloud.unsub=be.listen(d=>{cloud.state=pendN()?"pending":"ok";remote(d);paint()},e=>{console.warn("cloud listen",e);cloud.state=/permission/i.test(e&&e.code||"")?"denied":"offline";paint()});note();flush()}
+ cloud.unsub=be.listen(d=>{cloud.state=pendN()?"pending":"ok";if(!pendN()){cloud.last=Date.now();try{localStorage.setItem(CK+"-last",cloud.last)}catch(e){}}remote(d);paint()},e=>{console.warn("cloud listen",e);cloud.state=/permission/i.test(e&&e.code||"")?"denied":"offline";paint()});note();flush()}
 async function attach(be,uid,email){const rem=(await be.all()).filter(x=>x&&typeof x.k==="string");
  const st={uid,email:email||"",shadow:{},stamps:{},pending:{}};cloud.st=st;
  if(rem.length){/* الحساب فيه بيانات: ندمجها مع الجهاز (الأحدث يكسب)، وما في حاجة تضيع من الجهاز */
@@ -1640,14 +1640,14 @@ setInterval(()=>{if(cloud.be)note()},20000);
 {const _s=window.save;window.save=function(){const r=_s.apply(this,arguments);if(cloud.st&&!applying){clearTimeout(window.__qbN);window.__qbN=setTimeout(note,1500)}return r}}
 const LBL={ok:"متزامن ✓",pending:"في تعديلات بتترفع",offline:"بدون نت، بيترفع لما يرجع",loading:"بيتصل…",signedout:"الحساب طلع، اربطه تاني",denied:"السحابة رافضة الحفظ (صلاحيات)",off:""};
 const label=()=>linked()?(LBL[cloud.state==="ok"&&pendN()?"pending":cloud.state]||""):"";
-function paint(){document.querySelectorAll(".cloud-st").forEach(e=>e.textContent=label())}
+function paint(){document.querySelectorAll(".cloud-st").forEach(e=>e.textContent=label());try{window.SETP&&SETP.paint()}catch(e){}}
 /* ---------- الشكل ---------- */
 function html(){const sync=linked()
  ?`<div class="clb"><div class="cli"><div class="cle">${esc(cloud.st.email)}</div><div class="cloud-st">${label()}</div></div><button class="clo" onclick="PSYNC.unlink()">فصل الحساب</button></div>`
  :`<button class="btn bkb" onclick="PSYNC.link()">ربط بحساب Google</button>`;
  return `<div class="bkp" dir="rtl"><h3>النسخة الاحتياطية</h3>${sync}<div class="bk2"><button class="btn" onclick="PSYNC.saveCopy()">⧉ حفظ نسخة</button><button class="btn" onclick="PSYNC.restore()">استرجاع نسخة</button></div><button class="bkd" onclick="PSYNC.daily()">النسخ اليومية (آخر 30 يوم)</button></div>`}
 setTimeout(()=>start().catch(e=>console.warn("cloud start",e)),0);
-return{saveCopy,restore,doRestore,daily,useDay,link,unlink,close,html,mergeData,pack,unpack,_cloud:cloud,_note:note,_remote:remote,_toRecs:toRecs}})();
+return{label,pendN,linked,last:()=>cloud.last||+localStorage.getItem(CK+"-last")||0,state:()=>cloud.state,email:()=>cloud.st&&cloud.st.email||"",saveCopy,restore,doRestore,daily,useDay,link,unlink,close,html,mergeData,pack,unpack,_cloud:cloud,_note:note,_remote:remote,_toRecs:toRecs}})();
 </script>
 <style id="bkcss">
 .bkp{background:#fff;border:1px solid #e7d3db;border-radius:14px;padding:12px;margin:8px 0 14px;text-align:center}
@@ -1658,6 +1658,7 @@ return{saveCopy,restore,doRestore,daily,useDay,link,unlink,close,html,mergeData,
 .bkb{width:100%;margin-bottom:10px}
 .bk2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bk2 .btn{width:100%}
 .bkd{background:none;border:0;color:#7a1f3d;font-weight:700;font-size:.9em;margin-top:8px;cursor:pointer;padding:4px}
+.sgoal label{flex:1 1 0}.sgoal input{display:block;width:100%!important;min-width:0!important;-webkit-appearance:none;appearance:none;text-align:start}
 .srow2{display:flex!important;gap:8px;align-items:flex-end;margin-bottom:4px!important}
 .srow2 label{flex:1;min-width:0}.srow2>select{flex:1;min-width:0}
 .srow2 select,.srow2 input{margin:0!important}
@@ -1672,5 +1673,62 @@ return{saveCopy,restore,doRestore,daily,useDay,link,unlink,close,html,mergeData,
 html.bkopen body>*:not(#bkm){visibility:hidden}
 @media (prefers-color-scheme:dark){.bkp,#bkm .bkf{background:#1d1418;border-color:#3a2530}.clb{background:#241a1e;border-color:#4a2d39}.cle,.bkh,.bkt{color:#ddd}.bkd{color:#f0c3d3}.bkp h3,#bkm h3,.clt{color:#f0c3d3}#bkm{background:#120c0e}}
 [data-theme="dark"] .bkp,[data-theme="dark"] #bkm .bkf{background:#1d1418;border-color:#3a2530}
+</style>
+<script id="setpage">
+/* ===== صفحة الإعدادات: حالة المزامنة + خطتك + النسخ (مضغوطة وذكية) ===== */
+window.SETP=(()=>{
+const TARGET="2027-03-01";
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ago=t=>{if(!t)return"";const m=Math.round((Date.now()-t)/6e4);return m<1?"الآن":m<60?`قبل ${m} دقيقة`:m<1440?`قبل ${Math.round(m/60)} ساعة`:`قبل ${Math.round(m/1440)} يوم`};
+function left(){const U=new Set(),D=new Set();SUBJ.forEach(v=>EN("sub",v).forEach(e=>{const id=Q[e[0]][9];if(S.P[id])D.add(id);else U.add(id)}));U.forEach(x=>{if(D.has(x))U.delete(x)});return U.size}
+function syncHTML(){const P=PSYNC;
+ if(!P.linked())return `<div class="sp-sync off"><div class="sp-ic">☁</div><div class="sp-tx"><b>المزامنة متوقفة</b></div></div><button class="btn sp-wide" onclick="PSYNC.link()">ربط بحساب Google</button>`;
+ const st=P.state(),n=P.pendN(),ok=st==="ok"&&!n,bad=st==="signedout"||st==="denied";
+ const cls=ok?"ok":bad?"bad":"wait",ic=ok?"✓":bad?"!":"⟳";
+ const t=ok?"متزامن":P.label()||"بيتصل…",sub=ok?`آخر مزامنة ${ago(P.last())}`:n?`${n} تعديل في الانتظار`:"";
+ return `<div class="sp-sync ${cls}"><div class="sp-ic">${ic}</div><div class="sp-tx"><b class="sp-st">${esc(t)}${sub?` <span class="sp-ago">· ${sub}</span>`:""}</b><small dir="ltr" style="text-align:right">${esc(P.email())}</small></div><button class="sp-link red" onclick="PSYNC.unlink()">فصل</button></div>`}
+function planHTML(){const g=S.goal||60;return `<div class="sp-card sp-g1"><span class="sp-h0">الهدف اليومي</span><div class="sp-goal"><button class="sp-step" onclick="SETP.step(-5)">−</button><b class="sp-gn">${g}</b><button class="sp-step" onclick="SETP.step(5)">+</button></div></div>`}
+function bkHTML(){return `<div class="sp-3">
+ <button class="sp-tile" onclick="PSYNC.saveCopy()"><i>⧉</i>حفظ نسخة</button>
+ <button class="sp-tile" onclick="PSYNC.restore()"><i>⤓</i>استرجاع نسخة</button>
+ <button class="sp-tile" onclick="PSYNC.daily()"><i>🗓</i>النسخ اليومية</button></div>`}
+function advHTML(){return `<details class="sp-adv"><summary>خيارات متقدمة</summary><div class="srow2"><select id="rs">${SUBJ.map(v=>`<option>${v}</option>`).join("")}</select><button class="btn" id="rsb" onclick="bkReset()">Reset progress</button></div></details>`}
+function show(msg){setMode("set");app.innerHTML=`<button class="btn backb" onclick="S.nav='stu';save();home()">‹ Study</button>
+ <div class="sp" dir="rtl"><div id="spSync">${syncHTML()}</div>${planHTML()}${bkHTML()}${advHTML()}<div class="note" id="smsg">${msg||""}</div></div>`;scrollTo(0,0)}
+function step(d){S.goal=Math.min(300,Math.max(10,(S.goal||60)+d));save();show()}
+function setGoal(n){S.goal=Math.min(300,Math.max(10,n));save();show();toast2("الهدف بقى "+S.goal+" في اليوم")}
+function paint(){const e=document.getElementById("spSync");if(e&&S.mode==="set")e.innerHTML=syncHTML()}
+setInterval(()=>{if(S.mode==="set")paint()},30000);
+window.showSet=show;
+return{show,step,setGoal,paint}})();
+</script>
+<style id="spcss">
+.sp{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.sp-sync{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e7d3db;border-radius:16px;padding:12px 14px}
+.sp-ic{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;background:#9a8a90}
+.sp-sync.ok .sp-ic{background:#1f8a4c}.sp-sync.wait .sp-ic{background:#c27c0e}.sp-sync.bad .sp-ic{background:#b42318}
+.sp-tx{flex:1;min-width:0;display:flex;flex-direction:column}.sp-tx b{font-size:1.1em;color:#2b0d18}.sp-tx small{color:#6b5a61;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-ago{font-size:.75em;font-weight:600;color:#6b5a61}
+.sp-link{background:none;border:0;font-weight:700;cursor:pointer;padding:6px}.sp-link.red{color:#b42318}
+.sp-wide{width:100%;margin-top:-4px}
+.sp-card{background:#fff;border:1px solid #e7d3db;border-radius:16px;padding:12px 14px}
+.sp-h{font-weight:800;color:#5a1129;margin-bottom:10px}
+.sp-g1{display:flex;align-items:center;justify-content:space-between}.sp-h0{font-weight:800;color:#5a1129}.sp-gn{font-size:1.6em;color:#7a1f3d;min-width:56px;text-align:center}
+.sp-goal{display:flex;align-items:center;justify-content:center;gap:18px}
+.sp-step{width:42px;height:42px;border-radius:50%;border:1.5px solid #d9b6c3;background:#fbf6f8;color:#7a1f3d;font-size:26px;font-weight:700;cursor:pointer;line-height:1}
+.sp-gv{display:flex;flex-direction:column;align-items:center;min-width:90px}.sp-gv b{font-size:2em;color:#7a1f3d;line-height:1.1}.sp-gv small{color:#6b5a61;font-size:.8em}
+.sp-bar{height:8px;border-radius:8px;background:#f1e4ea;margin:12px 0 6px;overflow:hidden}.sp-bar i{display:block;height:100%;background:#7a1f3d;border-radius:8px}
+.sp-row{display:flex;justify-content:space-between;font-size:.85em;color:#6b5a61}.sp-row b{color:#2b0d18}
+.sp-note{margin-top:10px;font-size:.88em;font-weight:700;padding:8px 10px;border-radius:10px}.sp-note.good{background:#e8f5ee;color:#16683a}.sp-note.warn{background:#fdf0e1;color:#9a5a05}
+.sp-chip{display:block;width:100%;margin-top:8px;background:#fbf6f8;border:1px dashed #c98aa1;color:#7a1f3d;border-radius:10px;padding:8px;font:inherit;font-size:.85em;cursor:pointer}
+.sp-date{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:.88em;color:#6b5a61}
+.sp-date input{flex:0 0 auto;width:auto;min-width:0;height:38px;border:1px solid #e7d3db;border-radius:10px;padding:0 8px;font:inherit;background:#fff;color:#2b0d18}
+.sp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sp-tile{display:flex;flex-direction:column;align-items:center;gap:4px;background:#7a1f3d;color:#fff;border:0;border-radius:12px;padding:10px 4px;font:inherit;font-size:.82em;font-weight:700;cursor:pointer}
+.sp-tile i{font-style:normal;font-size:1.4em;line-height:1}
+.sp-tile:active,.sp-step:active,.sp-chip:active{transform:scale(.96)}
+.sp-adv{padding:4px 2px}.sp-adv summary{color:#6b5a61;font-weight:700;cursor:pointer;padding:6px 0}.sp-hint{font-size:.8em;color:#6b5a61;margin-top:4px}
+@media (prefers-color-scheme:dark){.sp-sync,.sp-card{background:#1d1418;border-color:#3a2530}.sp-tx b,.sp-row b{color:#f3e7ec}.sp-h{color:#f0c3d3}.sp-step,.sp-chip{background:#241a1e;border-color:#4a2d39;color:#f0c3d3}.sp-gv b{color:#f0c3d3}.sp-bar{background:#2c1f24}.sp-date input{background:#241a1e;color:#eee;border-color:#3a2530}}
+[data-theme="dark"] .sp-sync,[data-theme="dark"] .sp-card{background:#1d1418;border-color:#3a2530}
 </style>
 </body></html>
