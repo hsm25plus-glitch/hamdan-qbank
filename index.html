@@ -1045,7 +1045,7 @@ window.SYNC=SYNC;SYNC.start();
 /* ===== Admin: add / edit / delete questions, references, publish ===== */
 window.ADMUI=(()=>{
 const PF=K.replace(/-qbank-v2$/,""),AKEY=PF+"-adm",GHK=PF+"-ghk";
-const GH={owner:"hsm25plus-glitch",repo:"abosalih",branch:"gh-pages"};
+const GH={owner:"hsm25plus-glitch",repo:"hamdan-qbank",branch:"gh-pages"};
 let A=window.__ADM||{add:[],ed:{},del:[],refs:{},rdel:[],log:[]};for(const k of["add","del","rdel","log"])A[k]=A[k]||[];A.ed=A.ed||{};A.refs=A.refs||{};
 const st=Object.assign({t:"add",edit:null,q:"",f:"all",busy:false,msg:"",confirmDel:null,form:null},(()=>{try{const u=JSON.parse(sessionStorage.getItem(PF+"-admui")||"null");sessionStorage.removeItem(PF+"-admui");return u||{}}catch(e){return{}}})());st.busy=false;
 const reload=()=>{try{sessionStorage.setItem(PF+"-admui",JSON.stringify({t:st.t,q:st.q,f:st.f,msg:st.msg,form:st.form,edit:st.edit,focus:st.focus}))}catch(e){}S.nav="adm";try{save()}catch(e){}location.reload()};
@@ -1172,7 +1172,7 @@ const o={html,pending,
    const n=pending(),nc=await (await api("/git/commits",{method:"POST",body:JSON.stringify({message:"Admin: "+n+" change"+(n===1?"":"s")+" from the app",tree:nt.sha,parents:[base]})})).json();
    await api("/git/refs/heads/"+GH.branch,{method:"PATCH",body:JSON.stringify({sha:nc.sha})});
    A={add:[],ed:{},del:[],refs:{},rdel:[],log:A.log,recent:{add:A.add,ed:A.ed,del:A.del,refs:A.refs,rdel:A.rdel,until:Date.now()+45*60000}};logIt("Published "+n);saveA();st.busy=false;st.msg="✓ Published. Subscribers see the changes within a few minutes.";st.t="pub";reload()
-  }catch(e){st.busy=false;const m=String(e.message||e);st.msg="✕ Not published: "+esc(/^40[13]/.test(m)?"the GitHub key was refused. Check it can write to abosalih.":/Failed to fetch|NetworkError/.test(m)?"no internet connection.":m);rerender(true)}}
+  }catch(e){st.busy=false;const m=String(e.message||e);st.msg="✕ Not published: "+esc(/^40[13]/.test(m)?"the GitHub key was refused. Check it can write to hamdan-qbank.":/Failed to fetch|NetworkError/.test(m)?"no internet connection.":m);rerender(true)}}
 };
 /* header ✏️ on a question opens the admin editor for admins */
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#bedit");if(!b||!(window.__isAdmin&&__isAdmin())||S.mode!=="quiz")return;e.stopPropagation();e.preventDefault();const g=S.L[S.i];if(g==null)return;o.edit(Q[g][9])},true);
