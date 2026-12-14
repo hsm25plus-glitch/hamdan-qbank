@@ -1643,19 +1643,25 @@ const label=()=>linked()?(LBL[cloud.state==="ok"&&pendN()?"pending":cloud.state]
 function paint(){document.querySelectorAll(".cloud-st").forEach(e=>e.textContent=label())}
 /* ---------- الشكل ---------- */
 function html(){const sync=linked()
- ?`<div class="clb"><div class="clt">المزامنة بين الأجهزة</div><div class="cle">${esc(cloud.st.email)}</div><div class="cloud-st">${label()}</div><button class="clo" onclick="PSYNC.unlink()">فصل الحساب</button></div>`
- :`<div class="clb"><div class="clt">المزامنة بين الأجهزة</div><button class="btn bkb" onclick="PSYNC.link()">ربط بحساب Google</button></div>`;
- return `<div class="bkp" dir="rtl"><h3>النسخة الاحتياطية</h3>${sync}<div class="bkst"><button class="btn bkb" onclick="PSYNC.saveCopy()">⧉ حفظ نسخة</button><button class="btn bkb" onclick="PSYNC.restore()">استرجاع نسخة</button><button class="btn bkb" onclick="PSYNC.daily()">النسخ اليومية (آخر 30 يوم)</button></div></div>`}
+ ?`<div class="clb"><div class="cli"><div class="cle">${esc(cloud.st.email)}</div><div class="cloud-st">${label()}</div></div><button class="clo" onclick="PSYNC.unlink()">فصل الحساب</button></div>`
+ :`<button class="btn bkb" onclick="PSYNC.link()">ربط بحساب Google</button>`;
+ return `<div class="bkp" dir="rtl"><h3>النسخة الاحتياطية</h3>${sync}<div class="bk2"><button class="btn" onclick="PSYNC.saveCopy()">⧉ حفظ نسخة</button><button class="btn" onclick="PSYNC.restore()">استرجاع نسخة</button></div><button class="bkd" onclick="PSYNC.daily()">النسخ اليومية (آخر 30 يوم)</button></div>`}
 setTimeout(()=>start().catch(e=>console.warn("cloud start",e)),0);
 return{saveCopy,restore,doRestore,daily,useDay,link,unlink,close,html,mergeData,pack,unpack,_cloud:cloud,_note:note,_remote:remote,_toRecs:toRecs}})();
 </script>
 <style id="bkcss">
-.bkp{background:#fff;border:1px solid #e7d3db;border-radius:16px;padding:16px;margin:10px 0;text-align:center}
-.bkp h3,#bkm h3{margin:0 0 12px;color:#5a1129;font-size:1.2em}
-.clb{border:1.5px solid #d9b6c3;border-radius:14px;padding:12px;background:#fbf6f8;margin-bottom:12px}
-.clt{font-weight:700;color:#5a1129;margin-bottom:6px}.cle{color:#555;font-size:.95em;direction:ltr}.cloud-st{color:#7a1f3d;font-weight:700;margin:6px 0}
-.clo{background:none;border:0;color:#b42318;font-weight:700;font-size:1em;cursor:pointer;padding:6px}
-.bkst{display:flex;flex-direction:column;gap:10px}.bkb{width:100%;padding:14px!important;font-size:1.05em!important}
+.bkp{background:#fff;border:1px solid #e7d3db;border-radius:14px;padding:12px;margin:8px 0 14px;text-align:center}
+.bkp h3,#bkm h3{margin:0 0 10px;color:#5a1129;font-size:1.1em}
+.clb{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d9b6c3;border-radius:12px;padding:8px 10px;background:#fbf6f8;margin-bottom:10px;text-align:start}
+.cli{min-width:0}.cle{color:#555;font-size:.85em;direction:ltr;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cloud-st{color:#7a1f3d;font-weight:700;font-size:.9em}
+.clo{background:none;border:0;color:#b42318;font-weight:700;font-size:.9em;cursor:pointer;padding:4px;white-space:nowrap}
+.bkb{width:100%;margin-bottom:10px}
+.bk2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bk2 .btn{width:100%}
+.bkd{background:none;border:0;color:#7a1f3d;font-weight:700;font-size:.9em;margin-top:8px;cursor:pointer;padding:4px}
+.srow2{display:flex!important;gap:8px;align-items:flex-end;margin-bottom:4px!important}
+.srow2 label{flex:1;min-width:0}.srow2>select{flex:1;min-width:0}
+.srow2 select,.srow2 input{margin:0!important}
+.srow2 .btn{width:auto!important;flex:0 0 auto;height:42px;padding:0 14px}
 #bkm{position:fixed;inset:0;z-index:9999;background:var(--bg,#f6f1f3);display:flex;align-items:center;justify-content:center;padding:16px}
 #bkm .bkf{background:#fff;border:1px solid #e7d3db;border-radius:16px;padding:18px;width:100%;max-width:420px;text-align:center;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,.12)}
 #bkm textarea{width:100%;box-sizing:border-box;border:1px solid #d9b6c3;border-radius:10px;padding:8px}
@@ -1664,7 +1670,7 @@ return{saveCopy,restore,doRestore,daily,useDay,link,unlink,close,html,mergeData,
 .bkr{display:flex;gap:10px;margin-top:10px}.bkr .btn{flex:1}.bkg{background:#fff!important;color:#7a1f3d!important;border:1px solid #d9b6c3!important}
 .bks{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto}
 html.bkopen body>*:not(#bkm){visibility:hidden}
-@media (prefers-color-scheme:dark){.bkp,#bkm .bkf{background:#1d1418;border-color:#3a2530}.clb{background:#241a1e;border-color:#4a2d39}.cle,.bkh,.bkt{color:#ddd}.bkp h3,#bkm h3,.clt{color:#f0c3d3}#bkm{background:#120c0e}}
+@media (prefers-color-scheme:dark){.bkp,#bkm .bkf{background:#1d1418;border-color:#3a2530}.clb{background:#241a1e;border-color:#4a2d39}.cle,.bkh,.bkt{color:#ddd}.bkd{color:#f0c3d3}.bkp h3,#bkm h3,.clt{color:#f0c3d3}#bkm{background:#120c0e}}
 [data-theme="dark"] .bkp,[data-theme="dark"] #bkm .bkf{background:#1d1418;border-color:#3a2530}
 </style>
 </body></html>
